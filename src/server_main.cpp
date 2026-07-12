@@ -1,6 +1,7 @@
 #include <iostream>
 #include <thread>
 #include <boost/asio.hpp>
+#include <windows.h>
 
 void handler(const boost::system::error_code &error)
 {
@@ -17,26 +18,55 @@ void handler(const boost::system::error_code &error)
 
 int main()
 {   
-    boost::asio::thread_pool pool(2);
+    SetConsoleCP(CP_UTF8);
+    SetConsoleOutputCP(CP_UTF8);
 
-    //boost::asio::io_context io;
-    boost::asio::post(pool, []()
+    boost::asio::io_context io;
+    boost::asio::ip::tcp::endpoint ep(boost::asio::ip::tcp::v4(), 4242);
+    boost::asio::ip::tcp::acceptor acceptor(io, ep);
+
+    auto buffer = std::make_shared<boost::asio::streambuf>();
+    auto socket = std::make_shared<boost::asio::ip::tcp::socket>(io);
+    acceptor.async_accept(*socket, 
+        [socket, buffer](const boost::system::error_code& error)
         {
-            for(int i = 1; i < 6; i++)
+            if (!error)
             {
-                std::cout << "task #" << i << std::endl;
-                std::this_thread::sleep_for(std::chrono::seconds(1));
+                std::cout << "New client!" << std::endl;
+                boost::asio::async_read_until(*socket, *buffer, '\n',
+                    [socket, buffer](const boost::system::error_code& error, std::size_t bytes_transferred) 
+                    {
+                        if (!error)
+                        {
+                            std::istream is(buffer.get());
+                            std::string line;
+                            std::getline(is, line);
+
+                            std::cout << "OK" << "\n";
+                            std::cout << "Message from client is '" << line << "'\n";
+                            
+                            line += "\n";
+                            boost::asio::async_write(*socket, boost::asio::buffer(line),
+                                [socket](const boost::system::error_code &write_error, [[maybe_unused]] std::size_t bytes_transferred)
+                                {
+                                    if (!write_error) 
+                                    {
+                                        std::cout << "Echo sent successfully!" << std::endl;
+                                    }
+                                }
+                            );
+                        }
+                        else
+                        {
+                            std::cout << "Client disconnected or error: " << error.message() << "\n";
+                        }
+                    }
+                );
             }
         }
     );
-
-    boost::asio::steady_timer t(pool, std::chrono::seconds(3));
-    t.async_wait(handler);
-
-    //io.run();
-    pool.join();
-
-    std::cout << "All tasks completed!" << std::endl;
+    
+    io.run();
 
     return 0;
 }
