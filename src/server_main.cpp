@@ -1,20 +1,93 @@
 #include <iostream>
 #include <thread>
+#include <memory>
 #include <boost/asio.hpp>
 #include <windows.h>
 
-void handler(const boost::system::error_code &error)
+using boost::asio::ip::tcp;
+
+class Session : public std::enable_shared_from_this<Session>
 {
-    if (!error)
+public:
+    explicit Session(tcp::socket socket) : socket_(std::move(socket)) {}
+
+    void Start()
     {
-        std::cout << "Do handler-func" << std::endl;
-        for(int i = 1; i < 6; i++)
-        {
-            std::cout << "new task #" << i << std::endl;
-            std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        }
+        DoRead();
     }
-}
+
+private:
+    tcp::socket socket_;
+    boost::asio::streambuf buffer_;
+
+    void DoRead()
+    {
+        auto self(shared_from_this());
+
+        boost::asio::async_read_until(socket_, buffer_, '\n', 
+            [this, self](const boost::system::error_code& read_error, std::size_t byte_transferred)
+            {
+                if (!read_error)
+                {
+                    std::istream is(&buffer_);
+                    std::string line;
+                    std::getline(is, line);
+
+                    std::cout << "OK" << "\n";
+                    std::cout << "Message from client is '" << line << "'\n";
+                    
+                    line += "\n";
+                    boost::asio::async_write(socket_, boost::asio::buffer(line),
+                        [this, self](const boost::system::error_code &write_error, [[maybe_unused]] std::size_t bytes_transferred)
+                        {
+                            if (!write_error) 
+                            {
+                                std::cout << "Echo sent successfully!" << std::endl;
+                                DoRead();
+                            }
+                        }
+                    );
+                }
+                else
+                {
+                    std::cout << "Client disconnected or error: " << read_error.message() << "\n";
+                }
+            }
+        );
+    }
+};
+
+class ChatServer
+{
+public:
+    explicit ChatServer(boost::asio::io_context &io, short port) : 
+        socket_(io), acceptor_(io, boost::asio::ip::tcp::endpoint(boost::asio::ip::tcp::v4(), port)) 
+    {
+        DoAccept();
+    }
+private:
+    tcp::socket socket_;
+    tcp::acceptor acceptor_;
+
+    void DoAccept()
+    {
+        acceptor_.async_accept(socket_, 
+            [this](const boost::system::error_code &error)
+            {
+                if (!error)
+                {
+                    auto session = std::make_shared<Session>(std::move(socket_));
+                    session->Start();
+                }
+                else
+                {
+                    std::cout << "Acceptor error: " << error.message() << "\n";
+                }
+                DoAccept();
+            }
+        );
+    }
+};
 
 int main()
 {   
@@ -22,51 +95,8 @@ int main()
     SetConsoleOutputCP(CP_UTF8);
 
     boost::asio::io_context io;
-    boost::asio::ip::tcp::endpoint ep(boost::asio::ip::tcp::v4(), 4242);
-    boost::asio::ip::tcp::acceptor acceptor(io, ep);
-
-    auto buffer = std::make_shared<boost::asio::streambuf>();
-    auto socket = std::make_shared<boost::asio::ip::tcp::socket>(io);
-    acceptor.async_accept(*socket, 
-        [socket, buffer](const boost::system::error_code& error)
-        {
-            if (!error)
-            {
-                std::cout << "New client!" << std::endl;
-                boost::asio::async_read_until(*socket, *buffer, '\n',
-                    [socket, buffer](const boost::system::error_code& error, std::size_t bytes_transferred) 
-                    {
-                        if (!error)
-                        {
-                            std::istream is(buffer.get());
-                            std::string line;
-                            std::getline(is, line);
-
-                            std::cout << "OK" << "\n";
-                            std::cout << "Message from client is '" << line << "'\n";
-                            
-                            line += "\n";
-                            boost::asio::async_write(*socket, boost::asio::buffer(line),
-                                [socket](const boost::system::error_code &write_error, [[maybe_unused]] std::size_t bytes_transferred)
-                                {
-                                    if (!write_error) 
-                                    {
-                                        std::cout << "Echo sent successfully!" << std::endl;
-                                    }
-                                }
-                            );
-                        }
-                        else
-                        {
-                            std::cout << "Client disconnected or error: " << error.message() << "\n";
-                        }
-                    }
-                );
-            }
-        }
-    );
+    ChatServer chat_server = ChatServer(io, 4242);
     
     io.run();
-
     return 0;
 }
