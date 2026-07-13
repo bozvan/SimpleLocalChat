@@ -1,24 +1,53 @@
 #include <iostream>
 #include <thread>
 #include <memory>
+#include <set>
 #include <boost/asio.hpp>
 #include <windows.h>
 
 using boost::asio::ip::tcp;
 
+class Session;
+
+class ChatRoom 
+{
+private:
+    std::set<std::shared_ptr<Session>> sessions_;
+
+public:
+    void Join(std::shared_ptr<Session> session);
+    void Leave(std::shared_ptr<Session> session);
+    void Deliver(const std::string& msg, std::shared_ptr<Session> author);
+};
+
 class Session : public std::enable_shared_from_this<Session>
 {
 public:
-    explicit Session(tcp::socket socket) : socket_(std::move(socket)) {}
+    explicit Session(tcp::socket socket, ChatRoom& room) : socket_(std::move(socket)), room_(room) {}
 
     void Start()
     {
+        room_.Join(shared_from_this());
         DoRead();
+    }
+
+    void DoWrite(const std::string& msg)
+    {
+        boost::asio::async_write(socket_, boost::asio::buffer(msg), 
+            [](const boost::system::error_code& write_error, [[maybe_unused]] std::size_t bytes_transferred)
+            {
+                if (!write_error) 
+                {
+                    std::cout << "Msg sent successfully!" << std::endl;
+                }
+            }
+        );
     }
 
 private:
     tcp::socket socket_;
     boost::asio::streambuf buffer_;
+    ChatRoom& room_;
 
     void DoRead()
     {
@@ -35,22 +64,16 @@ private:
 
                     std::cout << "OK" << "\n";
                     std::cout << "Message from client is '" << line << "'\n";
-                    
+
                     line += "\n";
-                    boost::asio::async_write(socket_, boost::asio::buffer(line),
-                        [this, self](const boost::system::error_code &write_error, [[maybe_unused]] std::size_t bytes_transferred)
-                        {
-                            if (!write_error) 
-                            {
-                                std::cout << "Echo sent successfully!" << std::endl;
-                                DoRead();
-                            }
-                        }
-                    );
+
+                    room_.Deliver(line, shared_from_this());
+                    DoRead();
                 }
                 else
                 {
                     std::cout << "Client disconnected or error: " << read_error.message() << "\n";
+                    room_.Leave(shared_from_this());
                 }
             }
         );
@@ -60,7 +83,7 @@ private:
 class ChatServer
 {
 public:
-    explicit ChatServer(boost::asio::io_context &io, short port) : 
+    explicit ChatServer(boost::asio::io_context& io, short port) : 
         socket_(io), acceptor_(io, boost::asio::ip::tcp::endpoint(boost::asio::ip::tcp::v4(), port)) 
     {
         DoAccept();
@@ -68,6 +91,7 @@ public:
 private:
     tcp::socket socket_;
     tcp::acceptor acceptor_;
+    ChatRoom room_;
 
     void DoAccept()
     {
@@ -76,7 +100,7 @@ private:
             {
                 if (!error)
                 {
-                    auto session = std::make_shared<Session>(std::move(socket_));
+                    auto session = std::make_shared<Session>(std::move(socket_), room_);
                     session->Start();
                 }
                 else
@@ -88,6 +112,27 @@ private:
         );
     }
 };
+
+void ChatRoom::Join(std::shared_ptr<Session> session)
+{
+    sessions_.insert(session);
+}
+
+void ChatRoom::Leave(std::shared_ptr<Session> session)
+{
+    sessions_.erase(session);
+}
+
+void ChatRoom::Deliver(const std::string& msg, std::shared_ptr<Session> author)
+{
+    for (const auto& session: sessions_)
+    {
+        if (session != author)
+        {
+            session->DoWrite(msg);
+        }
+    }
+}
 
 int main()
 {   
