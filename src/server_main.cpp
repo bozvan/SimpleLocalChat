@@ -27,7 +27,7 @@ public:
 
     void Start()
     {
-        room_.Join(shared_from_this());
+        //room_.Join(shared_from_this());
         DoRead();
     }
 
@@ -49,6 +49,9 @@ private:
     boost::asio::streambuf buffer_;
     ChatRoom& room_;
 
+    bool has_username_ = false;
+    std::string username_;
+
     void DoRead()
     {
         auto self(shared_from_this());
@@ -61,14 +64,20 @@ private:
                     std::istream is(&buffer_);
                     std::string line;
                     std::getline(is, line);
-
-                    std::cout << "OK" << "\n";
-                    std::cout << "Message from client is '" << line << "'\n";
-
-                    line += "\n";
-
-                    room_.Deliver(line, shared_from_this());
-                    DoRead();
+                    if (!has_username_)
+                    {
+                        username_ = line;
+                        has_username_ = true;
+                        room_.Join(shared_from_this());
+                        DoRead();
+                    }
+                    else
+                    {
+                        std::cout << "[" << username_ << "]: " << line << "\n";
+                        std::string formatted_msg = "[" + username_ + "]: " + line + "\n";
+                        room_.Deliver(formatted_msg, shared_from_this());
+                        DoRead();
+                    }
                 }
                 else
                 {

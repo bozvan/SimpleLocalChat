@@ -1,6 +1,7 @@
 #include <iostream>
 #include <thread>
 #include <boost/asio.hpp>
+#include <windows.h>
 
 using boost::asio::ip::tcp;
 
@@ -42,7 +43,7 @@ public:
                     std::string line;
                     std::getline(is, line);
 
-                    std::cout << "Answer from server is '" << line << "'\n";
+                    std::cout << line << "\n";
                     DoRead();
                 }
                 else
@@ -74,12 +75,13 @@ public:
 
 int main()
 {
+    SetConsoleCP(CP_UTF8);
+    SetConsoleOutputCP(CP_UTF8);
     boost::asio::io_context io;
     boost::asio::ip::tcp::endpoint ep(boost::asio::ip::make_address("127.0.0.1"), 4242);
     
     ChatClient chat_client(io);
     chat_client.DoConnect(ep);
-    //chat_client.DoWrite("Client string");
 
     std::thread input_thread(
         [&chat_client]()
