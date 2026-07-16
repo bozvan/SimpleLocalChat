@@ -31,7 +31,7 @@ void MainWindow::onSendClicked()
     {
         chat_client_->DoWrite(text.toStdString());
         
-        ui->chat_history->append("[Вы]: " + text);
+        ui->chat_history->append("<span style='color:green;'>[You]: </span>" + text);
         ui->message_input->clear();
     }
 }
@@ -39,10 +39,11 @@ void MainWindow::onSendClicked()
 void MainWindow::onConnectClicked()
 {
     QString ip_str = ui->ip_input->text().trimmed();
+    QString username_str = ui->username_input->text().trimmed();
 
-    if (ip_str.isEmpty()) 
+    if (ip_str.isEmpty() || username_str.isEmpty()) 
     {
-        ui->chat_history->append("<span style='color:red;'>* Введите корректный IP-адрес! *</span>");
+        ui->chat_history->append("<span style='color:red;'>* Invalid IP address or enter a username! *</span>");
         return;
     }
 
@@ -52,12 +53,13 @@ void MainWindow::onConnectClicked()
         if (chat_client_)
         {
             chat_client_->DoConnect(ep);
+            chat_client_->DoWrite(username_str.toStdString());
             toggleUiState(true);
         }
     }
     catch(const std::exception& e)
     {
-        ui->chat_history->append("<span style='color:red;'>* Ошибка: Некорректный формат IP! *</span>");
+        ui->chat_history->append("<span style='color:red;'>* Error: Incorrect IP format! *</span>");
     }
 }
 
@@ -74,9 +76,11 @@ void MainWindow::appendStatus(const QString& status)
 void MainWindow::toggleUiState(bool connected)
 {
     //Connect settings objects
+    ui->username_label->setEnabled(!connected);
+    ui->username_input->setEnabled(!connected);
     ui->ip_label->setEnabled(!connected);
-    ui->port_label->setEnabled(!connected);
     ui->ip_input->setEnabled(!connected);
+    ui->port_label->setEnabled(!connected);
     ui->port_info->setEnabled(!connected);
     ui->connect_button->setEnabled(!connected);
 

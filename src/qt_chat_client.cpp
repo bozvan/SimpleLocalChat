@@ -10,7 +10,7 @@ void QtChatClient::DoConnect(const tcp::endpoint& endpoint) {
     socket_.async_connect(endpoint,
         [this](const boost::system::error_code& connect_error) {
             if (!connect_error) {   
-                emit statusMessage("Connected to server! Enter your nickname in the first message.");
+                emit statusMessage("Connected to server!");
                 DoRead();
             } else {
                 emit statusMessage("Connect failed: " + QString::fromStdString(connect_error.message()));
