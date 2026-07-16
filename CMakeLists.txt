@@ -50,3 +50,8 @@ target_link_libraries(SimpleLocalChatClient
 if(WIN32)
     target_link_libraries(SimpleLocalChatClient PRIVATE ws2_32 mswsock)
 endif()
+# Static link
+if(WIN32 AND MINGW)
+    target_link_options(SimpleLocalChatServer PRIVATE -static-libgcc -static-libstdc++ -static)
+    target_link_options(SimpleLocalChatClient PRIVATE -static-libgcc -static-libstdc++ -static)
+endif()

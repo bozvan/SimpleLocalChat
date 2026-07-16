@@ -16,11 +16,8 @@ int main(int argc, char* argv[]) {
     });
 
     MainWindow window(chat_client);
-    window.show();
-
-    // Подключение к серверу
-    boost::asio::ip::tcp::endpoint ep(boost::asio::ip::make_address("127.0.0.1"), 4242);
-    chat_client->DoConnect(ep);
+    window.toggleUiState(false);
+    window.show();    
 
     int result = app.exec();
 

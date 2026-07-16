@@ -15,8 +15,11 @@ public:
     explicit MainWindow(std::shared_ptr<QtChatClient> chat_client, QWidget* parent = nullptr);
     ~MainWindow();
 
+    void toggleUiState(bool connected);
+
 private slots:
     void onSendClicked();
+    void onConnectClicked();
     void appendMessage(const QString& message);
     void appendStatus(const QString& status);
 

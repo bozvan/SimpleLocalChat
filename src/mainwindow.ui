@@ -6,17 +6,66 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>370</width>
-    <height>349</height>
+    <width>359</width>
+    <height>358</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>SimpleLocalChat</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">background-color: rgb(210, 255, 234);</string>
+   <string notr="true">QWidget {
+    background-color: rgb(210, 255, 234);
+}
+
+QLabel {
+	color: rgb(0, 0, 0);
+	font: 900 9pt &quot;Cooper&quot;;
+}
+QLabel:disabled {
+	
+	color: rgb(204, 204, 204);
+}
+QLineEdit {
+	background-color: #ffffff; 
+    color: rgb(0, 0, 0);    
+    border: 1px solid #000000;
+}
+QLineEdit:disabled {
+    background-color: #e0e0e0; 
+    color: rgb(204, 204, 204);    
+    border: 1px solid #cccccc;
+}
+QPushButton#connect_button {
+	color: rgb(255, 255, 255);
+	font: 900 9pt &quot;Cooper&quot;;
+	background-color: rgb(0, 85, 0);
+}
+
+QPushButton#send_button {
+	color: rgb(255, 255, 255);
+	font: 900 9pt &quot;Cooper&quot;;
+	background-color: rgb(85, 0, 255);	
+}
+
+QPushButton#connect_button:disabled, QPushButton#send_button:disabled {
+	background-color: rgb(204, 204, 204);
+    color: #888888;
+}
+
+QTextEdit {
+	font: 900 9pt &quot;Cooper&quot;;
+	background-color: rgb(255, 255, 206);
+}
+QTextEdit:disabled {
+	
+	background-color: rgb(204, 204, 204);
+}</string>
   </property>
   <widget class="QWidget" name="centralwidget">
+   <property name="styleSheet">
+    <string notr="true"/>
+   </property>
    <layout class="QVBoxLayout" name="verticalLayout">
     <item>
      <widget class="QLabel" name="title">
@@ -34,13 +83,110 @@ font: 900 16pt &quot;Cooper&quot;;
      </widget>
     </item>
     <item>
+     <layout class="QHBoxLayout" name="horizontalLayout_2">
+      <item>
+       <layout class="QVBoxLayout" name="verticalLayout_3">
+        <item>
+         <widget class="QLabel" name="ip_label">
+          <property name="enabled">
+           <bool>true</bool>
+          </property>
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="text">
+           <string>IPv4 (default 127.0.0.1):</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="port_label">
+          <property name="enabled">
+           <bool>true</bool>
+          </property>
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="text">
+           <string>Port (default):</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="verticalLayout_2">
+        <item>
+         <widget class="QLineEdit" name="ip_input">
+          <property name="enabled">
+           <bool>true</bool>
+          </property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>20</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="text">
+           <string>127.0.0.1</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="port_info">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>20</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="text">
+           <string>4242</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QPushButton" name="connect_button">
+      <property name="enabled">
+       <bool>true</bool>
+      </property>
+      <property name="styleSheet">
+       <string notr="true"/>
+      </property>
+      <property name="text">
+       <string>Connect</string>
+      </property>
+     </widget>
+    </item>
+    <item>
      <widget class="QTextEdit" name="chat_history">
+      <property name="enabled">
+       <bool>true</bool>
+      </property>
       <property name="autoFillBackground">
        <bool>false</bool>
       </property>
       <property name="styleSheet">
-       <string notr="true">font: 900 9pt &quot;Cooper&quot;;
-background-color: rgb(255, 255, 206);</string>
+       <string notr="true"/>
       </property>
       <property name="readOnly">
        <bool>true</bool>
@@ -51,17 +197,22 @@ background-color: rgb(255, 255, 206);</string>
      <layout class="QHBoxLayout" name="horizontalLayout">
       <item>
        <widget class="QLineEdit" name="message_input">
+        <property name="enabled">
+         <bool>true</bool>
+        </property>
         <property name="styleSheet">
-         <string notr="true">background-color: rgb(255, 255, 255);</string>
+         <string notr="true">background-color: rgb(255, 255, 255);
+color: rgb(0, 0, 0);</string>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QPushButton" name="send_button">
+        <property name="enabled">
+         <bool>true</bool>
+        </property>
         <property name="styleSheet">
-         <string notr="true">color: rgb(255, 255, 255);
-font: 900 9pt &quot;Cooper&quot;;
-background-color: rgb(85, 0, 255);</string>
+         <string notr="true"/>
         </property>
         <property name="text">
          <string>send ↵</string>

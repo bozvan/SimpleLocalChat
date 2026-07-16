@@ -38,7 +38,7 @@ public:
             {
                 if (!write_error) 
                 {
-                    std::cout << "Msg sent successfully!" << std::endl;
+                    // "Msg sent successfully!"
                 }
             }
         );
