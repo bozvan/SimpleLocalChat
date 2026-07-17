@@ -125,11 +125,13 @@ private:
 void ChatRoom::Join(std::shared_ptr<Session> session)
 {
     sessions_.insert(session);
+    Deliver("__Online__" + std::to_string(sessions_.size()) + "\n", nullptr);
 }
 
 void ChatRoom::Leave(std::shared_ptr<Session> session)
 {
     sessions_.erase(session);
+    Deliver("__Online__" + std::to_string(sessions_.size()) + "\n", nullptr);
 }
 
 void ChatRoom::Deliver(const std::string& msg, std::shared_ptr<Session> author)

@@ -20,6 +20,7 @@ public:
 private slots:
     void onSendClicked();
     void onConnectClicked();
+    void updateOnlineInfo(short online);
     void appendMessage(const QString& message);
     void appendStatus(const QString& status);
 

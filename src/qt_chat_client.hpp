@@ -19,6 +19,8 @@ public:
 signals:
     void messageReceived(const QString& message);
     void statusMessage(const QString& status);
+    void onlineInfo(short online);
+    void repeatConnection(bool connection);
 
 private:
     void DoRead();

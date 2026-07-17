@@ -14,6 +14,7 @@ void QtChatClient::DoConnect(const tcp::endpoint& endpoint) {
                 DoRead();
             } else {
                 emit statusMessage("Connect failed: " + QString::fromStdString(connect_error.message()));
+                emit repeatConnection(false);
             }
         }
     );
@@ -27,14 +28,23 @@ void QtChatClient::DoRead() {
                 std::string line;
                 std::getline(is, line);
 
-                emit messageReceived(QString::fromStdString(line));
-                
-                DoRead();
+                QString qline = QString::fromStdString(line);
+                if (qline.startsWith("__Online__"))
+                {
+                    short online = std::stoi(qline.remove(0, 10).toStdString());
+                    emit onlineInfo(online);
+                    DoRead();
+                }
+                else
+                {
+                    emit messageReceived(QString::fromStdString(line));   
+                    DoRead();
+                }
             } else {
                 emit statusMessage("The message wasn't read! Error: " + QString::fromStdString(read_error.message()));
             }
         }
-    );
+    );  
 }
 
 void QtChatClient::DoWrite(std::string msg) {

@@ -16,6 +16,8 @@ MainWindow::MainWindow(std::shared_ptr<QtChatClient> chat_client, QWidget* paren
     {
         connect(chat_client_.get(), &QtChatClient::messageReceived, this, &MainWindow::appendMessage);
         connect(chat_client_.get(), &QtChatClient::statusMessage, this, &MainWindow::appendStatus);
+        connect(chat_client_.get(), &QtChatClient::onlineInfo, this, &MainWindow::updateOnlineInfo);
+        connect(chat_client_.get(), &QtChatClient::repeatConnection, this, &MainWindow::toggleUiState);
     }
 }
 
@@ -61,6 +63,11 @@ void MainWindow::onConnectClicked()
     {
         ui->chat_history->append("<span style='color:red;'>* Error: Incorrect IP format! *</span>");
     }
+}
+
+void MainWindow::updateOnlineInfo(short diff)
+{
+    ui->online_info->setText("Online Users: " + QString::number(diff));
 }
 
 void MainWindow::appendMessage(const QString& message) 

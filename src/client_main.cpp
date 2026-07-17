@@ -16,6 +16,8 @@ int main(int argc, char* argv[]) {
     });
 
     MainWindow window(chat_client);
+    window.setMinimumWidth(500);
+    window.setMinimumHeight(400);
     window.toggleUiState(false);
     window.show();    
 
